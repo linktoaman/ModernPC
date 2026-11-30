@@ -3,10 +3,10 @@ import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
-  { ignores: ['dist/**'] },
+  { ignores: ['dist/**', 'coverage/**', '.npm/**'] },
   js.configs.recommended,
   {
-    files: ['src/**/*.jsx'],
+    files: ['src/**/*.jsx', 'tests/**/*.jsx'],
     languageOptions: {
       globals: { document: 'readonly' },
       parserOptions: { ecmaFeatures: { jsx: true } },
