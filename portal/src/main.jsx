@@ -1,16 +1,11 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 
-function Portal() {
-  return (
-    <main>
-      <h1>QA Feedback Portal</h1>
-    </main>
-  );
-}
+import App from './App.jsx';
+import './styles.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <Portal />
+    <App />
   </React.StrictMode>,
 );

@@ -37,6 +37,10 @@ An outage, timeout, missing result, or incomplete audit is **blocked**, not
 clean; rerun when the approved service is available. Install success does not
 count as an audit pass.
 
+The validation harness must use `portal` as the ESLint and Jest working
+directory. Both tools are configured in `portal/`; there is no `frontend/`
+application directory in this repository.
+
 ## Static host and HTTP smoke
 
 **Acceptance host: blocked pending `ARC-OQ-002`.** No approved invocation is
