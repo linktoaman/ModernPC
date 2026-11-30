@@ -1,0 +1,10 @@
+{
+  "name": "qa-feedback-portal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "lint": "eslint . --max-warnings=0",
+    "preview": "vite preview"
+  }
+}
