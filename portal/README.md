@@ -27,6 +27,7 @@ for acceptance.
   npm ci --registry="$APPROVED_NPM_REGISTRY" --no-audit
   npm run build
   npm run lint
+  npm test
   npm audit --registry="$APPROVED_NPM_REGISTRY" --audit-level=high
 )
 ```
@@ -37,9 +38,9 @@ An outage, timeout, missing result, or incomplete audit is **blocked**, not
 clean; rerun when the approved service is available. Install success does not
 count as an audit pass.
 
-The validation harness must use `portal` as the ESLint and Jest working
-directory. Both tools are configured in `portal/`; there is no `frontend/`
-application directory in this repository.
+Set the validation harness's ESLint and Jest `root` values to `portal`, so
+dependency setup and both tools run from the directory with their configuration
+and lockfile. The default `frontend` root does not exist in this repository.
 
 ## Static host and HTTP smoke
 
@@ -79,6 +80,74 @@ the approved loopback URL to check the following over HTTP (for example, with
 | An emitted asset directory with no index, such as `/assets/` | `404`, no directory listing |
 | `/src/main.jsx`, `/package.json`, and a known `qa/` fixture URL | `404`, no source, metadata, or fixture content |
 
+## AC-004 browser smoke
+
+Run this on the approved loopback host against the same `dist/` used for the
+HTTP checks. Use a clean browser profile with extensions, autofill, and sync
+disabled. Confirm the synthetic test data classification under `ARC-OQ-005`
+before use. Do not use employee data or copy anything from the scan fixtures.
+
+1. Before loading `/#feedback`, open DevTools Network, select **All**, enable
+   **Preserve log** and disable cache. Load the page. Inspect each request's
+   method, full URL (including query), destination, headers, and payload/body.
+   Expect only loopback GETs for the document and its known static resources,
+   with no request bodies, external assets, or fixture loads. Note the baseline
+   in the browser's Storage/Application panel for this origin.
+2. Submit with both fields empty, then with spaces only in both fields.
+   Expect both field errors, focus on Name, and no preview. Correct only Name
+   and submit again: expect only the Feedback error and focus on Feedback.
+3. Use two distinct temporary markers, one per field: for example, a synthetic
+   `QA-NAME-` token in Name and a different `QA-FEEDBACK-` token in Feedback.
+   Append a distinct random suffix to each for this run. Include the benign
+   literal text `<em>QA note</em>` alongside the Feedback marker. Submit and
+   verify the success announcement and the exact submitted text in the preview;
+   inspect the preview DOM to confirm that the text did not create an `em`
+   element. Clear a field, verify the snapshot stays unchanged while editing,
+   then submit and verify the failed submission leaves it unchanged. Restore
+   valid values in both fields using a fresh pair of distinct synthetic
+   markers. Submit again and verify the success announcement and preview now
+   reflect the new values.
+4. Check the Network log after typing, each submit, and reload. Expect no new
+   requests from edits or submissions, including no navigation, fetch, beacon,
+   or WebSocket activity. Confirm none of the four markers or their encoded
+   forms appear in any request URL, header or body, or in the browser address
+   bar (including query and fragment). Check that no marker appears in console
+   output.
+5. Compare Storage/Application with the baseline. Check cookies, local and
+   session storage, IndexedDB, and Cache Storage: expect no new app data and
+   no marker in any key or value. Confirm no portal service worker is
+   registered. Reload while both form values and the preview are present;
+   expect both inputs blank, errors and confirmation cleared, and the default
+   “Not submitted” / “No feedback yet” preview. Recheck requests, the URL, and
+   storage after reload.
+
+## AC-004 build isolation and evidence
+
+1. Review the Vite config and build inputs: start with `portal/index.html`,
+   follow `src/main.jsx` and the static and dynamic imports, and check CSS URLs,
+   public asset settings, build plugins and copy steps. Verify no path reaches
+   FEAT-002 inputs, and confirm `publicDir` is disabled. Cross-check the
+   FEAT-002 isolated input inventory when available; do not import, open in
+   the browser, or execute any fixture.
+2. Inspect the actual `portal/dist/` file inventory and references in emitted
+   HTML, CSS, and scripts. Check for unexpected files, symlinks, fixture paths
+   or content, and fixture references. Check for external `.map` files and
+   inline `sourceMappingURL` directives. If present, inspect `sources`,
+   `sourceRoot`, and `sourcesContent` in the maps for fixture paths or content.
+3. Compare browser loads against the output inventory. With FEAT-002's
+   inventory, use a non-rendering HTTP client to GET representative exact
+   fixture URLs on the loopback host. Verify `404` and a generic not-found
+   response (no fixture content, listing, or entry-page fallback). Inspect
+   responses transiently; never open them in the browser, execute them, or
+   retain them. If the inventory is unavailable, mark this check pending and
+   rerun it with FEAT-002 before signing off. Stop the host after the checks.
+4. In the approved restricted QA store, record the revision, tools, and
+   pass/fail/blocked results for the automated cases, browser checks, build
+   inspection, and fixture URL checks. Record observations such as “no submit
+   requests” and “all markers absent,” never the markers or submitted values.
+   Do not save HARs, screenshots, console/storage dumps, or bodies containing
+   form values, and do not attach browser evidence to scanner reports.
+
 ## Handoff checklist
 
 All checks are required; missing or failed required checks block handoff.
@@ -87,14 +156,10 @@ All checks are required; missing or failed required checks block handoff.
   layout and classification. Record the revision, lockfile, and tool versions.
 - [ ] Complete local `npm ci`, build, lint, and the explicit high/critical
   dependency audit against the approved registry and advisory service.
-- [ ] Pass FEAT-001 automated tests for required fields, successful confirmation
-  and preview, and literal rendering of markup-like text. On the loopback build,
-  smoke-test those behaviors in the approved browser; confirm reload clears the
-  form and preview, form values are neither transmitted nor persisted, and no
-  off-host requests occur.
-- [ ] Verify FEAT-001 isolation: pass the static HTTP checks, inspect the built
-  output for fixture exclusion, and confirm the portal does not import, execute,
-  or link to the scan-only fixtures.
+- [ ] Pass the FEAT-001 automated tests and complete the AC-004 browser smoke
+  on the approved loopback build.
+- [ ] Pass the static HTTP and AC-004 build isolation checks with FEAT-002's
+  input inventory, and record both results without retaining form values.
 - [ ] Pass FEAT-002 checker tests and obtain a current gate **pass**: scan the
   isolated fixtures with the current approved local Semgrep ruleset and telemetry
   disabled. Require a qualifying match at the manifest location with an accepted
