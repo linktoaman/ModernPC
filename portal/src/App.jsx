@@ -1,5 +1,8 @@
 import React, { useRef, useState } from 'react';
 
+import FeedbackForm from './FeedbackForm.jsx';
+import SubmissionPreview from './SubmissionPreview.jsx';
+
 function Icon({ children }) {
   return (
     <svg
@@ -42,44 +45,21 @@ function ThemeToggle({ isDark, onToggle }) {
   );
 }
 
-function FeedbackPanels() {
-  return (
-    <div className="feedback-panels">
-      <form
-        className="panel"
-        aria-labelledby="form-heading"
-        autoComplete="off"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <h2 id="form-heading">Feedback form</h2>
-        <p>Use synthetic test data only. Do not enter real employee information.</p>
-        <label htmlFor="employee-name">Name</label>
-        <input id="employee-name" type="text" required />
-        <label htmlFor="employee-feedback">Feedback</label>
-        <textarea id="employee-feedback" rows={4} required />
-      </form>
-
-      <section className="panel" aria-labelledby="preview-heading">
-        <h2 id="preview-heading">Feedback preview</h2>
-        <p>Review feedback locally, without sending it to a server.</p>
-        <div className="preview-empty">
-          <Icon>
-            <path d="M5 4h14v12H9l-4 4V4Zm4 5h6m-6 3h4" />
-          </Icon>
-          <p>No feedback to preview yet.</p>
-        </div>
-      </section>
-    </div>
-  );
-}
-
 export default function App() {
   const [isDark, setIsDark] = useState(false);
+  const [snapshot, setSnapshot] = useState(null);
   const mainRef = useRef(null);
 
   function handleSkip(event) {
     event.preventDefault();
     mainRef.current?.focus();
+  }
+
+  function handleFeedbackSubmit(values) {
+    setSnapshot((previous) => ({
+      ...values,
+      submissionCount: (previous?.submissionCount ?? 0) + 1,
+    }));
   }
 
   return (
@@ -119,7 +99,14 @@ export default function App() {
             </div>
             <span className="workstation-badge">QA workstation only</span>
           </div>
-          <FeedbackPanels />
+          <div className="feedback-panels">
+            <FeedbackForm onSubmit={handleFeedbackSubmit} />
+            <SubmissionPreview snapshot={snapshot} />
+          </div>
+          <aside className="tab-callout" aria-labelledby="tab-callout-heading">
+            <strong id="tab-callout-heading">Feedback stays in this tab</strong>
+            <p>Nothing is sent or saved. Reloading clears the draft and preview.</p>
+          </aside>
         </section>
       </main>
 

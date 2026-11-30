@@ -11,7 +11,7 @@ test('lets keyboard users bypass the header and reach the form', async () => {
 
   const skipLink = screen.getByRole('link', { name: 'Skip to content' });
   const main = screen.getByRole('main');
-  const form = within(main).getByRole('form', { name: 'Feedback form' });
+  const form = within(main).getByRole('form', { name: 'Enter test feedback' });
 
   expect(skipLink.hash).toBe(`#${main.id}`);
   await user.tab();
